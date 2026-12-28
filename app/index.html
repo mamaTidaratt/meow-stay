@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meow Stay โรงแรมแมว (เดโม)</title>
+<meta name="claude:search" content="ต้นแบบระบบโรงแรมแมวภาษาไทย ลูกค้าเลือกวันเข้าพัก ห้อง และกรอกข้อมูลแมวเพื่อจอง พนักงานดูปฏิทินห้อง เช็คอินเช็คเอาท์ และทำรายงานประจำวัน ใช้ข้อมูลตัวอย่าง">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@500&family=Sarabun:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#22303a;--mute:#66737c;--line:#ddd8cc;--main:#1f6f6b;--on:#fff;--soft:#e2efec;--warn:#a8431d;--busy:#e59a4b}
+@media (prefers-color-scheme:dark){:root{--bg:#141a1e;--card:#1d262b;--ink:#e8ecee;--mute:#9aa8b0;--line:#344048;--main:#6cc5bd;--on:#10201f;--soft:#223a39;--warn:#ff9b73;--busy:#c9813a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,sans-serif}
+main,header{max-width:880px;margin:0 auto;padding:16px}h1,h2,h3{font-family:Mitr,Sarabun,sans-serif;font-weight:500;margin:0 0 8px}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}header h1{margin:0}
+.demo{font-size:13px;color:var(--mute)}
+button{font:inherit;border:1px solid var(--main);background:transparent;color:var(--main);border-radius:8px;padding:7px 14px;cursor:pointer}
+button.p,button[aria-pressed=true]{background:var(--main);color:var(--on)}:focus-visible{outline:3px solid var(--busy);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+label{display:block;font-size:14px;color:var(--mute)}input,select,textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+input[type=checkbox]{width:auto;margin-right:8px}.check{color:var(--ink);font-size:16px;margin:6px 0}
+.rooms button{text-align:left;color:var(--ink);border-color:var(--line)}.rooms button[aria-pressed=true]{color:var(--on);border-color:var(--main)}
+.err{color:var(--warn)}.ok{background:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stats .card{margin-bottom:14px;padding:12px}.stats b{font:500 28px Mitr,sans-serif;display:block}
+.cal{overflow-x:auto}table{border-collapse:collapse;font-size:13px;min-width:100%}td,th{border:1px solid var(--line);padding:3px 5px;text-align:center;min-width:34px}
+td.b{background:var(--busy)}td.h{background:repeating-linear-gradient(45deg,var(--busy) 0 4px,transparent 4px 8px)}
+.bk{border-top:1px solid var(--line);padding:10px 0}.tag{font-size:13px;border-radius:20px;background:var(--soft);padding:1px 10px}
+pre{white-space:pre-wrap;font:inherit;background:var(--soft);padding:10px;border-radius:8px}
+</style></head><body>
+<header><div><h1>Meow Stay 🐈</h1><div class="demo">เดโม: ข้อมูลตัวอย่าง เก็บในเบราว์เซอร์นี้เท่านั้น ยังไม่รับชำระเงินจริง</div></div>
+<nav><button id="tabC">ลูกค้าจองห้อง</button> <button id="tabS">หลังบ้านพนักงาน</button> <button id="reset">ล้างเดโม</button></nav></header>
+<main id="app"></main>
+<script src="core.js"></script>
+<script src="ui.js"></script>
+</body></html>
