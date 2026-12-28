@@ -1,0 +1,12 @@
+name: Bug or feedback
+description: A problem or suggestion from staff or the owner
+title: "[BUG] "
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: "No customer personal data." }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: What did you expect }
