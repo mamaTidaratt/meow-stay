@@ -19,7 +19,7 @@ function seed() {
   });
   return list;
 }
-let bookings, view = 'customer', draft = newDraft(), errors = [], done = null, msg = '', report = null;
+let bookings, view = 'customer', draft = newDraft(), errors = [], done = null, msg = '', report = null, search = '';
 try { bookings = JSON.parse(localStorage.getItem(KEY)); draft = JSON.parse(localStorage.getItem(KEY+'-draft')) || draft; } catch {}
 if (!Array.isArray(bookings)) bookings = seed();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(bookings)); localStorage.setItem(KEY+'-draft', JSON.stringify(draft)); } catch {} };
@@ -49,6 +49,18 @@ function customer() {
     <label class="check"><input type="checkbox" data-k="consent" ${draft.consent?'checked':''}>ยินยอมให้เก็บชื่อ เบอร์โทร และข้อมูลแมวเพื่อการจองและดูแล</label></div>
   <div class="card ok">${summary()}${errors.length ? `<ul class="err" role="alert">${errors.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>` : ''}<button class="p" data-a="book">ส่งคำขอจอง</button></div>`;
 }
+function bkCard(b) {
+  const expired = b.status==='pending' && !C.isActive(b,Date.now());
+  const btn = (to,label) => `<button data-a="move" data-code="${b.code}" data-v="${to}">${label}</button>`;
+  const acts = b.status==='pending' ? btn('confirmed','รับมัดจำแล้ว')+btn('cancelled','ยกเลิก')
+    : b.status==='confirmed' ? btn('checked_in','เช็คอิน')+btn('cancelled','ยกเลิก')
+    : b.status==='checked_in' ? `<button data-a="report" data-code="${b.code}">รายงานประจำวัน</button>`+btn('checked_out','เช็คเอาท์') : '';
+  const form = report?.code===b.code ? `<div class="row">${field('กินอาหาร','r.food',report.food)}${field('ขับถ่าย','r.litter',report.litter)}${field('อารมณ์','r.mood',report.mood)}${field('หมายเหตุ','r.note',report.note)}</div><p><button class="p" data-a="saverep" data-code="${b.code}">สร้างข้อความ</button></p>` : '';
+  const last = b.reports.at(-1);
+  return `<div class="bk"><b>${esc(b.cats.map(c=>c.name).join(', '))}</b> · ${esc(b.owner)} · ห้อง ${b.room} <span class="tag">${expired?'หมดเวลาถือห้อง':STATUS[b.status]}</span>
+    <div class="demo">${b.code} · ${b.checkIn} → ${b.checkOut} · ${baht(b.total)} · มัดจำ ${baht(b.deposit)}</div>${acts}${form}
+    ${last && b.status==='checked_in' ? `<pre id="m-${b.code}">${esc(C.dailyMessage(b,last))}</pre><button data-a="copy" data-code="${b.code}">คัดลอกส่ง LINE</button>` : ''}</div>`;
+}
 function staff() {
   const count = f => bookings.filter(f).length;
   const days = Array.from({length:14},(_,i) => C.addDays(today,i));
@@ -56,25 +68,18 @@ function staff() {
   const cal = rooms.map(r => `<tr><th>${r}</th>${days.map(d => {
     const b = bookings.find(b => b.room===r && C.isActive(b,Date.now()) && b.checkIn<=d && d<b.checkOut);
     return b ? `<td class="${b.status==='pending'?'h':'b'}" title="${esc(b.owner)} ${esc(b.code)}"></td>` : '<td></td>'; }).join('')}</tr>`).join('');
-  const list = [...bookings].sort((a,b) => a.checkIn.localeCompare(b.checkIn)).map(b => {
-    const expired = b.status==='pending' && !C.isActive(b,Date.now());
-    const btn = (to,label) => `<button data-a="move" data-code="${b.code}" data-v="${to}">${label}</button>`;
-    const acts = b.status==='pending' ? btn('confirmed','รับมัดจำแล้ว')+btn('cancelled','ยกเลิก')
-      : b.status==='confirmed' ? btn('checked_in','เช็คอิน')+btn('cancelled','ยกเลิก')
-      : b.status==='checked_in' ? `<button data-a="report" data-code="${b.code}">รายงานประจำวัน</button>`+btn('checked_out','เช็คเอาท์') : '';
-    const form = report?.code===b.code ? `<div class="row">${field('กินอาหาร','r.food',report.food)}${field('ขับถ่าย','r.litter',report.litter)}${field('อารมณ์','r.mood',report.mood)}${field('หมายเหตุ','r.note',report.note)}</div><p><button class="p" data-a="saverep" data-code="${b.code}">สร้างข้อความ</button></p>` : '';
-    const last = b.reports.at(-1);
-    return `<div class="bk"><b>${esc(b.cats.map(c=>c.name).join(', '))}</b> · ${esc(b.owner)} · ห้อง ${b.room} <span class="tag">${expired?'หมดเวลาถือห้อง':STATUS[b.status]}</span>
-      <div class="demo">${b.code} · ${b.checkIn} → ${b.checkOut} · ${baht(b.total)} · มัดจำ ${baht(b.deposit)}</div>${acts}${form}
-      ${last && b.status==='checked_in' ? `<pre id="m-${b.code}">${esc(C.dailyMessage(b,last))}</pre><button data-a="copy" data-code="${b.code}">คัดลอกส่ง LINE</button>` : ''}</div>`;
-  }).join('');
+  const q = search.trim().toLowerCase();
+  const matches = q ? bookings.filter(b => b.code.toLowerCase().includes(q)).sort((a,b) => a.checkIn.localeCompare(b.checkIn)) : null;
+  const list = [...bookings].sort((a,b) => a.checkIn.localeCompare(b.checkIn)).map(bkCard).join('');
   return `<div class="stats">
     <div class="card"><b>${count(b=>b.checkIn===today && b.status==='confirmed')}</b>รอเช็คอินวันนี้</div>
     <div class="card"><b>${count(b=>b.checkOut===today && b.status==='checked_in')}</b>ต้องเช็คเอาท์วันนี้</div>
     <div class="card"><b>${count(b=>b.status==='checked_in')}</b>การจองที่เข้าพักอยู่</div></div>
     ${msg ? `<p class="err" role="status">${esc(msg)}</p>` : ''}
-    <div class="card"><h2>ปฏิทินห้อง 14 วัน</h2><p class="demo">สีทึบ = จองแล้ว · ลายเฉียง = รอมัดจำ</p><div class="cal"><table><tr><th>ห้อง</th>${days.map(d=>`<th>${+d.slice(8)}/${+d.slice(5,7)}</th>`).join('')}</tr>${cal}</table></div></div>
-    <div class="card"><h2>รายการจอง</h2>${list}</div>`;
+    <div class="card"><h2>ค้นหาการจอง</h2><label>รหัสการจอง<input data-search value="${esc(search)}" placeholder="พิมพ์รหัสการจอง เช่น MWAB12"></label></div>
+    ${q ? (matches.length ? `<div class="card"><h2>ผลการค้นหา</h2>${matches.map(bkCard).join('')}</div>` : `<div class="card"><p class="err">ไม่พบการจองรหัส "${esc(search)}"</p></div>`)
+      : `<div class="card"><h2>ปฏิทินห้อง 14 วัน</h2><p class="demo">สีทึบ = จองแล้ว · ลายเฉียง = รอมัดจำ</p><div class="cal"><table><tr><th>ห้อง</th>${days.map(d=>`<th>${+d.slice(8)}/${+d.slice(5,7)}</th>`).join('')}</tr>${cal}</table></div></div>
+    <div class="card"><h2>รายการจอง</h2>${list}</div>`}`;
 }
 function render() {
   $('#tabC').setAttribute('aria-pressed', view==='customer'); $('#tabS').setAttribute('aria-pressed', view==='staff');
@@ -82,7 +87,7 @@ function render() {
 }
 $('#tabC').onclick = () => { view='customer'; render(); };
 $('#tabS').onclick = () => { view='staff'; msg=''; render(); };
-$('#reset').onclick = () => { bookings = seed(); draft = newDraft(); errors=[]; done=null; report=null; msg=''; save(); render(); };
+$('#reset').onclick = () => { bookings = seed(); draft = newDraft(); errors=[]; done=null; report=null; msg=''; search=''; save(); render(); };
 $('#app').addEventListener('change', e => {
   const t = e.target, v = t.type==='checkbox' ? t.checked : t.value;
   if (t.dataset.addon) draft.addons = v ? [...draft.addons, t.dataset.addon] : draft.addons.filter(a => a!==t.dataset.addon);
@@ -91,6 +96,13 @@ $('#app').addEventListener('change', e => {
   errors=[]; save();
   // Re-render after the next focus/click has landed, so typing is not interrupted.
   if (['date','checkbox'].includes(t.type)) setTimeout(() => { const k = document.activeElement?.dataset?.k; render(); if (k) $(`[data-k="${k}"]`)?.focus(); });
+});
+$('#app').addEventListener('input', e => {
+  if (!('search' in e.target.dataset)) return;
+  search = e.target.value;
+  render();
+  const el = $('[data-search]');
+  if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
 });
 $('#app').addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
